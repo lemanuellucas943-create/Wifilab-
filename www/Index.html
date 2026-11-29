@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0b0f12">
+<title>WiFi Lab</title>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+
+<header>
+  <h1>WiFi Lab</h1>
+  <button id="btnScan" class="btn-scan">Escanear</button>
+</header>
+
+<main>
+  <section id="permBox" class="card hidden">
+    <h2>Permissões necessárias</h2>
+    <p class="muted">Para listar redes próximas o Android exige localização. Nada sai do aparelho.</p>
+    <button id="btnPerm" class="btn-primary">Conceder permissões</button>
+  </section>
+
+  <section class="card">
+    <h2>Redes encontradas</h2>
+    <div id="netList" class="list"><p class="muted">Toque em Escanear.</p></div>
+  </section>
+
+  <section class="card">
+    <h2>Detalhe da rede</h2>
+    <div id="detail" class="muted">Selecione uma rede acima.</div>
+  </section>
+
+  <section class="card">
+    <h2>Testar senhas comuns</h2>
+    <input id="inpSSID" placeholder="SSID da rede">
+    <button id="btnBrute" class="btn-primary">Testar lista</button>
+    <div id="bruteOut" class="mono muted"></div>
+  </section>
+
+  <section class="card">
+    <h2>Senhas salvas</h2>
+    <input id="inpSaveSSID" placeholder="SSID">
+    <input id="inpSavePass" placeholder="Senha" type="text">
+    <button id="btnSave" class="btn-primary">Salvar</button>
+    <div id="savedList" class="list"></div>
+  </section>
+
+  <section class="card">
+    <h2>Ferramentas</h2>
+    <button id="btnGen" class="btn-primary">Gerar senha forte</button>
+    <div id="genOut" class="mono"></div>
+    <button id="btnQR" class="btn-primary">QR do WiFi atual</button>
+    <div id="qrOut"></div>
+  </section>
+</main>
+
+<script src="./app.js"></script>
+</body>
+      </html>
