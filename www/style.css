@@ -1,0 +1,20 @@
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#0b0f12;color:#e6edf3;font-family:system-ui,-apple-system,sans-serif;padding-bottom:40px}
+header{display:flex;justify-content:space-between;align-items:center;padding:18px 16px;border-bottom:1px solid #1c242b;position:sticky;top:0;background:#0b0f12;z-index:9}
+h1{font-size:19px;margin:0;letter-spacing:.5px}
+h2{font-size:14px;margin:0 0 10px;color:#8b9aa6;text-transform:uppercase;letter-spacing:1px}
+main{padding:14px;display:flex;flex-direction:column;gap:12px}
+.card{background:#121a20;border:1px solid #1c242b;border-radius:12px;padding:14px}
+.hidden{display:none}
+.muted{color:#6e7f8c;font-size:13px}
+.mono{font-family:ui-monospace,monospace;font-size:13px;word-break:break-all}
+input{width:100%;padding:11px;margin-bottom:8px;background:#0b0f12;border:1px solid #26333d;border-radius:8px;color:#e6edf3;font-size:15px}
+button{width:100%;padding:11px;border:0;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer}
+.btn-primary{background:#00d67a;color:#04120b}
+.btn-scan{width:auto;padding:9px 18px;background:#00d67a;color:#04120b}
+.list{display:flex;flex-direction:column;gap:8px}
+.net{display:flex;justify-content:space-between;align-items:center;padding:11px;background:#0b0f12;border:1px solid #26333d;border-radius:8px}
+.net b{font-size:14px}
+.net small{color:#6e7f8c;font-size:11px;display:block}
+.net .rssi{font-family:ui-monospace,monospace;font-size:12px;color:#00d67a}
+#qrOut img,#qrOut canvas{width:100%;max-width:240px;display:block;margin:10px auto 0;background:#fff;padding:8px;border-radius:8px}
