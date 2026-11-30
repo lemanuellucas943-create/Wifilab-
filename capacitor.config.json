@@ -1,0 +1,6 @@
+{
+  "appId": "com.wifilab.app",
+  "appName": "WiFi Lab",
+  "webDir": "www",
+  "android": { "allowMixedContent": true }
+}
