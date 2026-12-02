@@ -86,7 +86,9 @@ $('btnGen').onclick = ()=>{
 };
 $('btnQR').onclick = async ()=>{
   if(!window.WifiNative) return alert('Plugin nativo ausente.');
-  const { ssid, pass } = await window.WifiNative.currentWifi();
+ const { ssid } = await window.WifiNative.currentWifi();
+  const reg = load().find(x => x.ssid === ssid);
+  const pass = reg ? reg.pass : ''; 
   const payload = `WIFI:T:WPA;S:${ssid};P:${pass};;`;
   const qr = await import('https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js');
   $('qrOut').innerHTML='';
