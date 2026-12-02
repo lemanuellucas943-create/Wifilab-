@@ -21,10 +21,18 @@ jobs:
           java-version: 17
 
       - name: Instalar dependências
-        run: npm install
+        run: |
+          npm install --no-audit --no-fund
+          npm install -D @capacitor/cli@6 --no-audit --no-fund
+
+      - name: Diagnóstico
+        run: |
+          node -v
+          npm -v
+          ls node_modules/.bin
 
       - name: Gerar projeto Android
-        run: npx cap add android
+        run: ./node_modules/.bin/cap add android
 
       - name: Aplicar código nativo
         run: |
@@ -33,7 +41,7 @@ jobs:
           cp native/MainActivity.java android/app/src/main/java/com/wifilab/app/MainActivity.java
 
       - name: Sincronizar
-        run: npx cap sync android
+        run: ./node_modules/.bin/cap sync android
 
       - name: Compilar APK
         run: |
