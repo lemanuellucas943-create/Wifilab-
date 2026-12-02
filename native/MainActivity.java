@@ -7,6 +7,8 @@ public class MainActivity extends BridgeActivity {
   @Override
   public void onCreate(Bundle savedInstanceState){
     registerPlugin(WifiNativePlugin.class);
+    registerPlugin(ShizukuPlugin.class);
+    registerPlugin(WpsPlugin.class);
     super.onCreate(savedInstanceState);
   }
 }
