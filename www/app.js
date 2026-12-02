@@ -1,4 +1,4 @@
-const $ = (id) => document.getElementById(id);
+window.WifiNative = window.Capacitor.Plugins.WifiNative;const $ = (id) => document.getElementById(id);
 const permBox = $('permBox'), netList = $('netList'), detail = $('detail');
 
 /* ---------- permissões ---------- */
