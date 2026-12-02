@@ -89,3 +89,4 @@ public class WifiNativePlugin extends Plugin {
     res.put("networkId", id);
     call.resolve(res);
   }
+}
