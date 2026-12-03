@@ -39,7 +39,7 @@ jobs:
           cp native/WpsPin.java android/app/src/main/java/com/wifilab/app/WpsPin.java
 
       - name: Injetar Shizuku no Gradle
-       run: python3 native/patch-gradle.py
+        run: python3 native/patch-gradle.py
 
       - name: Sincronizar
         run: ./node_modules/.bin/cap sync android
