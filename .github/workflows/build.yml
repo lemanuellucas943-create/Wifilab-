@@ -25,12 +25,6 @@ jobs:
           npm install --no-audit --no-fund
           npm install -D @capacitor/cli@6 --no-audit --no-fund
 
-      - name: Diagnóstico
-        run: |
-          node -v
-          npm -v
-          ls node_modules/.bin
-
       - name: Gerar projeto Android
         run: ./node_modules/.bin/cap add android
 
@@ -39,6 +33,13 @@ jobs:
           cp native/AndroidManifest.xml android/app/src/main/AndroidManifest.xml
           cp native/WifiNativePlugin.java android/app/src/main/java/com/wifilab/app/WifiNativePlugin.java
           cp native/MainActivity.java android/app/src/main/java/com/wifilab/app/MainActivity.java
+          cp native/ShizukuHelper.java android/app/src/main/java/com/wifilab/app/ShizukuHelper.java
+          cp native/ShizukuPlugin.java android/app/src/main/java/com/wifilab/app/ShizukuPlugin.java
+          cp native/WpsPlugin.java android/app/src/main/java/com/wifilab/app/WpsPlugin.java
+          cp native/WpsPin.java android/app/src/main/java/com/wifilab/app/WpsPin.java
+
+      - name: Injetar Shizuku no Gradle
+        run: python3 .github/patch-gradle.py
 
       - name: Sincronizar
         run: ./node_modules/.bin/cap sync android
@@ -47,7 +48,7 @@ jobs:
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleDebug --stacktrace
 
       - name: Publicar APK
         uses: actions/upload-artifact@v4
