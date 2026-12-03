@@ -31,6 +31,18 @@
     <div id="detail" class="muted">Selecione uma rede acima.</div>
   </section>
 
+  <section class="card" id="wpsCard">
+    <h2>Ataque WPS (Shizuku)</h2>
+    <p class="muted">Exige o app Shizuku com o serviço rodando e este app autorizado.</p>
+    <button id="btnShizuku" class="btn-primary">1. Autorizar Shizuku</button>
+    <button id="btnProbe" class="btn-primary">2. Testar shell (id)</button>
+    <button id="btnForget" class="btn-primary">3. Esquecer rede atual</button>
+    <button id="btnScanWps" class="btn-primary">4. Escanear só redes WPS</button>
+    <button id="btnCancel" class="btn-primary">Cancelar ataque</button>
+    <div id="shizOut" class="mono muted" style="margin-top:10px;white-space:pre-wrap"></div>
+    <div id="wpsLog" class="mono" style="margin-top:10px;white-space:pre-wrap;max-height:280px;overflow:auto;font-size:12px"></div>
+  </section>
+
   <section class="card">
     <h2>Testar senhas comuns</h2>
     <input id="inpSSID" placeholder="SSID da rede">
@@ -57,4 +69,4 @@
 
 <script src="./app.js"></script>
 </body>
-  </html>
+</html>
