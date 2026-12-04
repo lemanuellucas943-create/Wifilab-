@@ -23,7 +23,10 @@ jobs:
     - name: Sincronizar
       run: ./node_modules/.bin/cap sync android
     - name: Compilar
-      run: cd android && chmod +x gradlew && ./gradlew assembleDebug --stacktrace
+      run: cd android && chmod +x gradlew && ./gradlew assembleDebug --stacktrace 2>&1 | tee ../build.log && test -f app/build/outputs/apk/debug/app-debug.apk
+    - name: Erros
+      if: always()
+      run: grep -nE "error:|What went wrong|FAILURE:|Could not (find|resolve)|Caused by:|Manifest merger" -A4 build.log | head -100 || true
     - name: Publicar
       uses: actions/upload-artifact@v4
       with:
