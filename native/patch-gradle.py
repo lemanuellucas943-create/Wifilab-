@@ -1,6 +1,6 @@
 import pathlib, re, sys
 
-MIN = 24
+MIN = 26
 
 root = pathlib.Path("android")
 targets = list(root.rglob("*.gradle")) + list(root.rglob("gradle.properties"))
