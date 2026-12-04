@@ -3,9 +3,10 @@ package com.wifilab.app;
 import android.content.pm.PackageManager;
 import android.os.Handler;
 import android.os.Looper;
+import java.io.BufferedReader;
 import java.io.InputStream;
 import java.io.InputStreamReader;
-import java.io.BufferedReader;
+import java.lang.reflect.Method;
 import java.util.concurrent.TimeUnit;
 import rikka.shizuku.Shizuku;
 
@@ -63,6 +64,13 @@ public final class ShizukuHelper {
     public String text(){ return out.trim().isEmpty() ? err.trim() : out.trim(); }
   }
 
+  private static Process spawn(String[] cmd) throws Exception {
+    Method m = Shizuku.class.getDeclaredMethod(
+      "newProcess", String[].class, String[].class, String.class);
+    m.setAccessible(true);
+    return (Process) m.invoke(null, new Object[]{ cmd, null, null });
+  }
+
   private static Thread pump(InputStream in, StringBuilder sb){
     Thread t = new Thread(() -> {
       try (BufferedReader br = new BufferedReader(new InputStreamReader(in))) {
@@ -78,7 +86,7 @@ public final class ShizukuHelper {
   public static R exec(String cmd, long timeoutMs){
     if (!granted()) return new R(-1, "", "shizuku indisponivel");
     Process p;
-    try { p = Shizuku.newProcess(new String[]{"sh", "-c", cmd}, null, null); }
+    try { p = spawn(new String[]{ "sh", "-c", cmd }); }
     catch (Throwable t) { return new R(-1, "", "newProcess: " + t.getMessage()); }
 
     StringBuilder out = new StringBuilder(), err = new StringBuilder();
