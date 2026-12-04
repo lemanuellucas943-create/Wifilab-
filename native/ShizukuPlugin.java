@@ -13,7 +13,7 @@ public class ShizukuPlugin extends Plugin {
   public void load(){ ShizukuHelper.install(); }
 
   @Override
-  public void handleOnDestroy(){ ShizukuHelper.uninstall(); }
+  protected void handleOnDestroy(){ ShizukuHelper.uninstall(); }
 
   @PluginMethod
   public void status(PluginCall call){
@@ -33,4 +33,21 @@ public class ShizukuPlugin extends Plugin {
     ShizukuHelper.install();
     getActivity().runOnUiThread(() -> ShizukuHelper.request(granted -> {
       if (granted) call.resolve();
-      else call.reject("Perm
+      else call.reject("Permissao negada");
+    }));
+  }
+
+  @PluginMethod
+  public void probe(PluginCall call){
+    getBridge().executeOnMainThread(() -> new Thread(() -> {
+      ShizukuHelper.R r = ShizukuHelper.exec(
+        "id; echo ---; getprop ro.product.manufacturer; getprop ro.product.model; getprop ro.build.version.release; getprop ro.build.version.sdk",
+        15000);
+      JSObject o = new JSObject();
+      o.put("code", r.code);
+      o.put("out", r.out.trim());
+      o.put("err", r.err.trim());
+      call.resolve(o);
+    }).start());
+  }
+}
