@@ -1,57 +1,54 @@
-name: build-apk
+import pathlib, re, sys
 
-on:
-  workflow_dispatch:
-  push:
-    branches: [main]
+root = pathlib.Path("android")
+targets = list(root.rglob("*.gradle")) + list(root.rglob("gradle.properties"))
 
-jobs:
-  apk:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
+changed = []
+for f in targets:
+    try:
+        t = f.read_text()
+    except Exception:
+        continue
+    n = re.sub(r"(minSdkVersion\s*=?\s*)\d+", r"\g<1>23", t)
+    n = re.sub(r"(\bminSdk\s+)\d+", r"\g<1>23", n)
+    n = re.sub(r"(compileSdkVersion\s*=?\s*)\d+", r"\g<1>34", n)
+    n = re.sub(r"(\bcompileSdk\s+)\d+", r"\g<1>34", n)
+    if n != t:
+        f.write_text(n)
+        changed.append(str(f))
 
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
+print("arquivos ajustados:", changed or "nenhum")
 
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 17
+vals = []
+for f in targets:
+    try:
+        t = f.read_text()
+    except Exception:
+        continue
+    vals += re.findall(r"minSdkVersion\s*=?\s*(\d+)", t)
+    vals += re.findall(r"\bminSdk\s+(\d+)", t)
 
-      - name: Instalar dependências
-        run: |
-          npm install --no-audit --no-fund
-          npm install -D @capacitor/cli@6 --no-audit --no-fund
+print("minSdk encontrados:", vals)
+if not vals or min(int(v) for v in vals) < 23:
+    sys.exit("minSdk continua abaixo de 23")
 
-      - name: Gerar projeto Android
-        run: ./node_modules/.bin/cap add android
+gradle = pathlib.Path("android/app/build.gradle")
+if not gradle.exists():
+    sys.exit("app/build.gradle nao existe — cap add falhou")
 
-      - name: Aplicar código nativo
-        run: |
-          cp native/AndroidManifest.xml android/app/src/main/AndroidManifest.xml
-          cp native/WifiNativePlugin.java android/app/src/main/java/com/wifilab/app/WifiNativePlugin.java
-          cp native/MainActivity.java android/app/src/main/java/com/wifilab/app/MainActivity.java
-          cp native/ShizukuHelper.java android/app/src/main/java/com/wifilab/app/ShizukuHelper.java
-          cp native/ShizukuPlugin.java android/app/src/main/java/com/wifilab/app/ShizukuPlugin.java
-          cp native/WpsPlugin.java android/app/src/main/java/com/wifilab/app/WpsPlugin.java
-          cp native/WpsPin.java android/app/src/main/java/com/wifilab/app/WpsPin.java
+s = gradle.read_text()
+if "rikka.shizuku" not in s:
+    m = re.search(r"dependencies\s*\{", s)
+    if not m:
+        sys.exit("bloco dependencies nao encontrado")
+    deps = ('\n    implementation "dev.rikka.shizuku:api:13.1.5"'
+            '\n    implementation "dev.rikka.shizuku:provider:13.1.5"')
+    s = s[:m.end()] + deps + s[m.end():]
+    gradle.write_text(s)
+    print("dependencias injetadas")
 
-      - name: Injetar Shizuku no Gradle
-        run: python3 native/patch-gradle.py
-
-      - name: Sincronizar
-        run: ./node_modules/.bin/cap sync android
-
-      - name: Compilar APK
-        run: |
-          cd android
-          chmod +x gradlew
-          ./gradlew assembleDebug --stacktrace
-
-      - name: Publicar APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: app-debug
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+pro = pathlib.Path("android/app/proguard-rules.pro")
+txt = pro.read_text() if pro.exists() else ""
+if "rikka.shizuku" not in txt:
+    pro.write_text(txt + "\n-keep class rikka.shizuku.** { *; }\n-keep class moe.shizuku.** { *; }\n")
+    print("proguard adicionado")
