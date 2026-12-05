@@ -7,7 +7,6 @@ import java.io.BufferedReader;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.lang.reflect.Method;
-import java.util.concurrent.TimeUnit;
 import rikka.shizuku.Shizuku;
 
 public final class ShizukuHelper {
@@ -92,15 +91,23 @@ public final class ShizukuHelper {
     StringBuilder out = new StringBuilder(), err = new StringBuilder();
     Thread t1 = pump(p.getInputStream(), out);
     Thread t2 = pump(p.getErrorStream(), err);
+
+    final int[] code = { -1 };
+    Thread waiter = new Thread(() -> {
+      try { code[0] = p.waitFor(); } catch (Throwable ignored) {}
+    });
+    waiter.setDaemon(true);
+    waiter.start();
+
     try {
-      boolean done = p.waitFor(timeoutMs, TimeUnit.MILLISECONDS);
-      if (!done) {
-        p.destroy();
+      waiter.join(timeoutMs);
+      if (waiter.isAlive()){
+        try { p.destroy(); } catch (Throwable ignored) {}
         try { t1.join(400); t2.join(400); } catch (InterruptedException ignored) {}
         return new R(-2, out.toString(), "timeout");
       }
       try { t1.join(800); t2.join(800); } catch (InterruptedException ignored) {}
-      return new R(p.exitValue(), out.toString(), err.toString());
+      return new R(code[0], out.toString(), err.toString());
     } catch (InterruptedException e) {
       return new R(-3, out.toString(), "interrompido");
     }
