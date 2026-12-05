@@ -11,9 +11,6 @@ import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.Permission;
-import java.io.File;
-import java.io.FileOutputStream;
-import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -84,6 +81,16 @@ public class WpsPlugin extends Plugin {
     return ShizukuHelper.exec(full, timeout);
   }
 
+  private String readAssetBase64(String name) throws Exception {
+    java.io.InputStream in = getContext().getAssets().open(name);
+    java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream();
+    byte[] buf = new byte[8192];
+    int n;
+    while ((n = in.read(buf)) > 0) bos.write(buf, 0, n);
+    in.close();
+    return android.util.Base64.encodeToString(bos.toByteArray(), android.util.Base64.NO_WRAP);
+  }
+
   private boolean ensureCli(){
     for (String c : CLI_PATHS){
       ShizukuHelper.R r = ShizukuHelper.exec("test -x '" + c + "' && echo ok", 5000);
@@ -96,23 +103,23 @@ public class WpsPlugin extends Plugin {
     ShizukuHelper.R have = ShizukuHelper.exec("test -x '" + WCLI + "' && echo ok", 5000);
     if (have.ok() && have.out.contains("ok")) return true;
 
-    File cache = new File(getContext().getCacheDir(), "wcli");
+    String b64;
     try {
-      InputStream in = getContext().getAssets().open("wcli");
-      FileOutputStream out = new FileOutputStream(cache);
-      byte[] buf = new byte[8192];
-      int n;
-      while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
-      out.close();
-      in.close();
+      b64 = readAssetBase64("wcli");
     } catch (Throwable t) {
-      log("falha ao extrair wcli: " + t);
+      log("falha ao ler wcli do apk: " + t);
       return false;
     }
+    log("instalando wcli (" + b64.length() + " chars)");
 
-    ShizukuHelper.R cp = ShizukuHelper.exec(
-      "cp '" + cache.getAbsolutePath() + "' '" + WCLI + "' && chmod 755 '" + WCLI + "'", 15000);
-    if (!cp.ok()){ log("falha ao instalar wcli: " + cp.text()); return false; }
+    ShizukuHelper.R put = ShizukuHelper.exec(
+      "echo '" + b64 + "' | base64 -d > '" + WCLI + "' && chmod 755 '" + WCLI + "'", 30000);
+    if (!put.ok()){ log("falha ao instalar wcli: " + put.text()); return false; }
+
+    ShizukuHelper.R chk = ShizukuHelper.exec("test -x '" + WCLI + "' && echo ok", 5000);
+    if (!chk.ok() || !chk.out.contains("ok")){ log("wcli nao ficou executavel"); return false; }
+
+    log("wcli instalado");
     return true;
   }
 
