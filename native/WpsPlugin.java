@@ -11,6 +11,9 @@ import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.Permission;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -31,9 +34,11 @@ import java.util.regex.Pattern;
 public class WpsPlugin extends Plugin {
 
   private static final String[] CLI_PATHS = {
-    "wpa_cli", "/system/bin/wpa_cli", "/system/xbin/wpa_cli",
+    "/system/bin/wpa_cli", "/system/xbin/wpa_cli",
     "/vendor/bin/wpa_cli", "/system_ext/bin/wpa_cli"
   };
+
+  private static final String WCLI = "/data/local/tmp/wcli";
 
   private static final String[] SOCKET_DIRS = {
     "/data/misc/wifi/sockets",
@@ -43,15 +48,20 @@ public class WpsPlugin extends Plugin {
   };
 
   private String cliPath;
+  private boolean usingWcli;
   private String suppDir;
   private String suppIface;
   private volatile boolean cancelled;
 
   @Override
-  public void load(){ ShizukuHelper.install(); }
+  public void load(){
+    try { ShizukuHelper.install(); } catch (Throwable ignored) {}
+  }
 
   @Override
-  protected void handleOnDestroy(){ ShizukuHelper.uninstall(); }
+  protected void handleOnDestroy(){
+    try { ShizukuHelper.uninstall(); } catch (Throwable ignored) {}
+  }
 
   private WifiManager wm(){
     return (WifiManager) getContext().getApplicationContext().getSystemService(Context.WIFI_SERVICE);
@@ -68,7 +78,42 @@ public class WpsPlugin extends Plugin {
   }
 
   private ShizukuHelper.R cli(String cmd, long timeout){
-    return ShizukuHelper.exec(cliPath + " -p '" + suppDir + "' -i '" + suppIface + "' " + cmd, timeout);
+    String full = usingWcli
+      ? cliPath + " '" + suppDir + "/" + suppIface + "' " + cmd
+      : cliPath + " -p '" + suppDir + "' -i '" + suppIface + "' " + cmd;
+    return ShizukuHelper.exec(full, timeout);
+  }
+
+  private boolean ensureCli(){
+    for (String c : CLI_PATHS){
+      ShizukuHelper.R r = ShizukuHelper.exec("test -x '" + c + "' && echo ok", 5000);
+      if (r.ok() && r.out.contains("ok")) { cliPath = c; usingWcli = false; return true; }
+    }
+
+    usingWcli = true;
+    cliPath = WCLI;
+
+    ShizukuHelper.R have = ShizukuHelper.exec("test -x '" + WCLI + "' && echo ok", 5000);
+    if (have.ok() && have.out.contains("ok")) return true;
+
+    File cache = new File(getContext().getCacheDir(), "wcli");
+    try {
+      InputStream in = getContext().getAssets().open("wcli");
+      FileOutputStream out = new FileOutputStream(cache);
+      byte[] buf = new byte[8192];
+      int n;
+      while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+      out.close();
+      in.close();
+    } catch (Throwable t) {
+      log("falha ao extrair wcli: " + t);
+      return false;
+    }
+
+    ShizukuHelper.R cp = ShizukuHelper.exec(
+      "cp '" + cache.getAbsolutePath() + "' '" + WCLI + "' && chmod 755 '" + WCLI + "'", 15000);
+    if (!cp.ok()){ log("falha ao instalar wcli: " + cp.text()); return false; }
+    return true;
   }
 
   // ---------- status ----------
@@ -145,12 +190,7 @@ public class WpsPlugin extends Plugin {
     suppDir = null;
     suppIface = null;
     if (!ShizukuHelper.granted()) return false;
-
-    for (String c : CLI_PATHS){
-      ShizukuHelper.R r = ShizukuHelper.exec("test -x '" + c + "' && echo ok", 5000);
-      if (r.ok() && r.out.contains("ok")) { cliPath = c; break; }
-    }
-    if (cliPath == null) return false;
+    if (!ensureCli()) return false;
 
     for (String d : SOCKET_DIRS){
       ShizukuHelper.R ls = ShizukuHelper.exec("ls '" + d + "' 2>/dev/null", 6000);
@@ -214,9 +254,10 @@ public class WpsPlugin extends Plugin {
   private void runAttack(PluginCall call, String bssid, String ssid){
     cancelled = false;
     if (!ShizukuHelper.granted()){ call.reject("shizuku sem permissao"); return; }
-    if (!bindSupplicant()){ call.reject("wpa_cli nao disponivel neste aparelho"); return; }
+    if (!bindSupplicant()){ call.reject("nao consegui falar com o supplicant"); return; }
 
     log("supplicant: " + suppDir + " / " + suppIface);
+    log("cli: " + cliPath);
     cli("wps_cancel", 8000);
     sleep(800);
 
