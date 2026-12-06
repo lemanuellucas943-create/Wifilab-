@@ -7,6 +7,7 @@ import java.io.BufferedReader;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.lang.reflect.Method;
+import java.util.concurrent.TimeUnit;
 import rikka.shizuku.Shizuku;
 
 public final class ShizukuHelper {
@@ -16,6 +17,8 @@ public final class ShizukuHelper {
   public static final int REQ = 4001;
   private static Callback pending;
   private static boolean installed;
+
+  private static volatile int rootState = 0; // 0 desconhecido, 1 nao, 2 sim
 
   private static final Shizuku.OnRequestPermissionResultListener LISTENER =
     (requestCode, grantResult) -> {
@@ -31,6 +34,7 @@ public final class ShizukuHelper {
     if (installed) return;
     try { Shizuku.addRequestPermissionResultListener(LISTENER); installed = true; }
     catch (Throwable ignored) {}
+    new Thread(ShizukuHelper::hasRoot).start();
   }
 
   public static synchronized void uninstall(){
@@ -40,11 +44,28 @@ public final class ShizukuHelper {
     installed = false;
   }
 
+  public static boolean hasRoot(){
+    int s = rootState;
+    if (s != 0) return s == 2;
+    boolean ok = false;
+    try {
+      Process p = Runtime.getRuntime().exec(new String[]{ "su", "-c", "id" });
+      StringBuilder sb = new StringBuilder();
+      Thread t = pump(p.getInputStream(), sb);
+      t.join(8000);
+      try { p.destroy(); } catch (Throwable ignored) {}
+      ok = sb.toString().contains("uid=0");
+    } catch (Throwable ignored) {}
+    rootState = ok ? 2 : 1;
+    return ok;
+  }
+
   public static boolean running(){
     try { return Shizuku.pingBinder(); } catch (Throwable t) { return false; }
   }
 
   public static boolean granted(){
+    if (hasRoot()) return true;
     try {
       return running() && Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED;
     } catch (Throwable t) { return false; }
@@ -83,10 +104,17 @@ public final class ShizukuHelper {
   }
 
   public static R exec(String cmd, long timeoutMs){
-    if (!granted()) return new R(-1, "", "shizuku indisponivel");
+    boolean root = hasRoot();
+    if (!root && !granted()) return new R(-1, "", "sem permissao");
+
     Process p;
-    try { p = spawn(new String[]{ "sh", "-c", cmd }); }
-    catch (Throwable t) { return new R(-1, "", "newProcess: " + t.getMessage()); }
+    try {
+      if (root){
+        p = Runtime.getRuntime().exec(new String[]{ "su", "-c", cmd });
+      } else {
+        p = spawn(new String[]{ "sh", "-c", cmd });
+      }
+    } catch (Throwable t) { return new R(-1, "", "spawn: " + t.getMessage()); }
 
     StringBuilder out = new StringBuilder(), err = new StringBuilder();
     Thread t1 = pump(p.getInputStream(), out);
